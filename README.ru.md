@@ -3,7 +3,7 @@
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![Dependencies](https://img.shields.io/badge/зависимости-ноль-brightgreen.svg)](#)
 [![License](https://img.shields.io/badge/лицензия-MIT-green.svg)](LICENSE)
-[![Tests](https://shields.io)](tests/)
+[![Tests](https://github.com)](https://github.com)
 [![Localization](https://shields.io)](README.md)
 [![Platform](https://img.shields.io/badge/платформа-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg)](#)
 

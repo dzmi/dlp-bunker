@@ -17,13 +17,15 @@ class EventBus:
         self._handlers.setdefault(event_name, []).append(handler)
 
     def emit(self, event_name: str, *args: Any, **kwargs: Any) -> List[Any]:
+        if not hasattr(self, "_errors"):
+            self._errors: List[Tuple[str, str, BaseException]] = []
         results = []
         for fn in self._handlers.get(event_name, []):
             try:
                 results.append(fn(*args, **kwargs))
             except Exception as exc:
                 _log.warning("EventBus handler %r failed for event %r: %s", getattr(fn, "__name__", fn), event_name, exc)
-                results.append(exc)
+                self._errors.append((event_name, getattr(fn, "__name__", repr(fn)), exc))
         return results
 
 
