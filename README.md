@@ -22,6 +22,10 @@ When using cloud LLMs, developers are forced to send source code fragments, logs
 2. **Targeted context without overload:** sends the model only a compact AST symbol map and the requested code slices.
 3. **Reversible restore and AST control (`BunkerPatcher`):** accepts a structured JSON patch from the AI, validates syntax via `ast.parse`, shows a Unified Diff and, when writing to disk, safely substitutes the real values from the local vault.
 
+### Interface Preview
+
+![DLP-Bunker Interface](docs/screenshot.png)
+
 ### How Data Flows (Zero-Leak Architecture)
 
     [LOCAL MACHINE — Trusted Perimeter]
