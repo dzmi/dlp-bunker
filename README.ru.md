@@ -11,7 +11,7 @@
 
 🇬🇧 [English version](README.md)
 
-![Интерфейс DLP-Бункера](docs/screenshot.png)
+![Интерфейс DLP-Бункера](docs/screenshot.png?v=2)
 
 ---
 

@@ -11,7 +11,7 @@
 
 🇷🇺 [Русская версия](README.ru.md)
 
-![DLP-Bunker Interface](docs/screenshot.png)
+![DLP-Bunker Interface](docs/screenshot.png?v=2)
 
 ---
 
