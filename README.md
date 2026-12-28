@@ -52,6 +52,7 @@ Open `examples/demo_nda_service.py` in DLP-Bunker to see real-time highlighting 
 * **Zero external dependencies (`Python stdlib` only):** the core is written exclusively on the Python standard library (`tkinter`, `ast`, `http.server`, `ctypes`, `difflib`). No `pip`, `npm` or PyPI access required — eliminates supply-chain attacks and ships as a single `.zip` archive.
 * **Cryptographic protection of the local vault (`Windows DPAPI`):** the substitution dictionary (`dlp_vault.json`), master password and bridge token are encrypted by the OS — no secrets stored in plaintext.
 * **Works with any web chat without API keys (`ext_mcp_bridge`):** a local loopback bridge (`127.0.0.1:8766`) connects browser chats (Google AI Mode, DeepSeek, Qwen, ChatGPT, Claude, AIAI.BY) directly to the project with batched context chunking. **Requires configuring the [Tampermonkey](https://tampermonkey.net) browser extension** in Chrome/Chromium (install Tampermonkey, enable Developer Mode for userscripts if required by Chrome, and install the generated `bunker_bridge.user.js` via **Settings → Copy Userscript / Save .user.js**).
+* **Visual leak control in the editor:** the built-in editor highlights critical data and infrastructure parameters in real time right in the code.
 * **Microcore + Plugins (`EventBus`):** the multi-agent Consilium with a shared Blackboard, dependency graph, static AST audit, Git-Lite without `git.exe` and release obfuscator are isolated as plugins. If the `plugins/` folder is removed, the core keeps working normally.
 
 ---

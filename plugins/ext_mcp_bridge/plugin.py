@@ -338,8 +338,8 @@ def setup(app, bus):
     status_lbl = ttk.Label(tab, text=tr("mcp_bridge.status_stopped", "Статус моста: остановлен"), foreground="#b45309")
     status_lbl.pack(anchor="w", pady=(0, 4))
     ttk.Label(tab, text=tr("mcp_bridge.chrome_hint", "Chrome / Chromium: установите расширение Tampermonkey, включите Режим разработчика в chrome://extensions/ и импортируйте скрипт (Настройки → Копировать Userscript)."), foreground="#475569", wraplength=780).pack(anchor="w", pady=(0, 6))
+    log_txt = tk.Text(tab, height=14, font=("Consolas", 9), state=tk.DISABLED)
     log_txt.pack(fill=tk.BOTH, expand=True)
-
     def _append_log(msg: str):
         def _ui():
             try:
