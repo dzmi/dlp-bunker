@@ -3,8 +3,8 @@
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![Dependencies](https://img.shields.io/badge/dependencies-zero-brightgreen.svg)](#)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![Tests](https://github.com)](https://github.com)
-[![Localization](https://shields.io)](README.ru.md)
+[![Tests](https://img.shields.io/badge/tests-28_passing-brightgreen.svg)](https://github.com)
+[![Localization](https://img.shields.io/badge/i18n-EN_%7C_RU-blue.svg)](README.ru.md)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg)](#)
 
 **DLP-Bunker** is a lightweight standalone studio for secure AI-assisted development of **small and simple Python projects, scripts and utilities** in corporate and closed environments (Python 3.10+ stdlib only, Zero Dependencies, MIT License). It lets you work with cloud and local language models (via regular browser web chats or OpenAI-compatible APIs) **without risking leaks of trade secrets, infrastructure or credentials**.

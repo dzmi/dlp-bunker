@@ -3,8 +3,8 @@
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![Dependencies](https://img.shields.io/badge/зависимости-ноль-brightgreen.svg)](#)
 [![License](https://img.shields.io/badge/лицензия-MIT-green.svg)](LICENSE)
-[![Tests](https://github.com)](https://github.com)
-[![Localization](https://shields.io)](README.md)
+[![Tests](https://img.shields.io/badge/tests-28_passing-brightgreen.svg)](https://github.com)
+[![Localization](https://img.shields.io/badge/i18n-EN_%7C_RU-blue.svg)](README.md)
 [![Platform](https://img.shields.io/badge/платформа-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg)](#)
 
 **DLP-Бункер** — лёгкая автономная студия безопасной ИИ-разработки для **небольших и простых Python-проектов, скриптов и утилит** в корпоративных и закрытых контурах (Python 3.10+ stdlib only, Zero Dependencies, MIT License). Позволяет работать с облачными и локальными языковыми моделями (через обычные веб-чаты в браузере или OpenAI-совместимые API) **без риска утечки коммерческой тайны, инфраструктуры и секретов**.
