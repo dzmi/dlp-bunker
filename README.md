@@ -11,6 +11,8 @@
 
 🇷🇺 [Русская версия](README.ru.md)
 
+![DLP-Bunker Interface](docs/screenshot.png)
+
 ---
 
 ## 1. The Problem and How It Works
@@ -21,10 +23,6 @@ When using cloud LLMs, developers are forced to send source code fragments, logs
 1. **On-the-fly masking (`BunkerDLP`):** automatically replaces secrets, tokens, paths, IP addresses and user stop-words (with Russian morphology and transliteration support) with neutral markers (`<DLP_KEY_1>`, `<DLP_IP_2>`, `<DLP_TERM_3>`).
 2. **Targeted context without overload:** sends the model only a compact AST symbol map and the requested code slices.
 3. **Reversible restore and AST control (`BunkerPatcher`):** accepts a structured JSON patch from the AI, validates syntax via `ast.parse`, shows a Unified Diff and, when writing to disk, safely substitutes the real values from the local vault.
-
-### Interface Preview
-
-![DLP-Bunker Interface](docs/screenshot.png)
 
 ### How Data Flows (Zero-Leak Architecture)
 
