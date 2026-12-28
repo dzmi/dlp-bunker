@@ -112,8 +112,8 @@
     for (const sel of sels) {
       const list = queryDeep(sel).filter(e => {
         if (seen.has(e) || !isVisible(e) || e.closest?.('#dlp-bunker-dock')) return false;
-        if (e.closest?.('[data-message-id], user-query, .user-query-container, .edit-container, [data-test-id="edit-query"]')) return false;
-        const box = e.closest?.('form, [role="dialog"], .query-content, [class*="edit"], [class*="message"]') || e.parentElement?.parentElement;
+        if (e.closest?.('user-query, .user-query-container, .edit-container, [data-test-id="edit-query"]')) return false;
+        const box = e.closest?.('.query-content, .edit-container, [class*="edit-query"]');
         if (box && /Отмена|Cancel/i.test(box.innerText || '')) return false;
         return true;
       });
@@ -334,7 +334,9 @@
       if (hostBox.dataset.bunkerBound || hostBox.previousElementSibling?.classList?.contains('dlp-bunker-btn')) return;
       const t = (pre.textContent || pre.innerText || '').trim();
       if (isPara && (!t.startsWith('{') || !t.endsWith('}'))) return;
-      const isNeed = t.includes('"need_slices"') || t.includes('"need_context"') || t.includes('"need_ast"');
+      if (pre.closest?.('user-query, [data-message-id="user"], [class*="user-message"]')) return;
+      const isFalseAck = /"need_ast"\s*:\s*false/i.test(t) && !t.includes('"need_slices"') && !t.includes('"need_context"');
+      const isNeed = !isFalseAck && (t.includes('"need_slices"') || t.includes('"need_context"') || /"need_ast"\s*:\s*true/i.test(t));
       const hasNonEmptyActions = /"actions"\s*:\s*\[\s*\{/.test(t);
       const isPatch = hasNonEmptyActions || /^#+\s*FILE:/m.test(t);
       if (!isNeed && !isPatch) return;
@@ -347,7 +349,7 @@
       btn.onclick = () => {
         const codeEl = pre.querySelector?.('code');
         let raw = ((codeEl ? codeEl.textContent : pre.textContent) || (codeEl ? codeEl.innerText : pre.innerText) || '').replace(/[\u00a0\u200b\u200c\u200d\ufeff]/g, ' ').trim();
-        raw = raw.replace(/^(?:json|python|javascript|js|text)\s*(?:\r?\n|\s)*(?:\d+\s*(?:\r?\n|\s)+)+/i, '').trim();
+        raw = raw.replace(/^(?:json|python|javascript|js|text)\s*(?:\r?\n|\s)*(?:\d+\s*(?:\r?\n|\s)*)+/i, '').trim();
         const fb = raw.indexOf('{');
         const lb = raw.lastIndexOf('}');
         if (fb !== -1 && lb > fb) raw = raw.slice(fb, lb + 1);

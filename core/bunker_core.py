@@ -580,6 +580,8 @@ class BunkerPatcher:
         need_ast = bool(data.get("need_ast"))
         reqs = data.get("need_slices") or data.get("need_context") or []
         if not need_ast and (not isinstance(reqs, list) or not reqs):
+            if data.get("need_ast") is False:
+                return True, ""
             return False, "Укажите 'need_ast': true или непустой список 'need_slices'."
         merged_ranges: Dict[str, List[Tuple[int, int]]] = {}
         passthrough_reqs: List[dict] = []

@@ -219,8 +219,12 @@ def _make_bridge_handler(app, bus, log_fn, state: dict):
                     from core.bunker_core import extract_clean_json
                     clean_p = extract_clean_json(patch_txt)
                     parsed = json.loads(clean_p)
-                    if isinstance(parsed, dict) and any(k in parsed for k in ("need_slices", "need_ast", "need_context")) and "actions" not in parsed:
-                        is_slices = True
+                    if isinstance(parsed, dict) and "actions" not in parsed:
+                        if parsed.get("need_ast") is False and not parsed.get("need_slices") and not parsed.get("need_context"):
+                            self._send_json(200, {"ok": True, "mode": "ack_ignored", "message": "OK"})
+                            return
+                        if any(k in parsed for k in ("need_slices", "need_ast", "need_context")):
+                            is_slices = True
                 except Exception:
                     parsed = None
                 auto_slices = bool(getattr(app, "_mcp_auto_slices_var", None).get()) if getattr(app, "_mcp_auto_slices_var", None) is not None else True
