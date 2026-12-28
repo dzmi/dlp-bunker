@@ -4,7 +4,7 @@
 [![Dependencies](https://img.shields.io/badge/зависимости-ноль-brightgreen.svg)](#)
 [![License](https://img.shields.io/badge/лицензия-MIT-green.svg)](LICENSE)
 [![Tests](https://shields.io)](tests/)
-[![Localization](https://img.shields.io/badge/i18n-RU%20%7C%20EN-informational.svg)](README.md)
+[![Localization](https://shields.io)](README.md)
 [![Platform](https://img.shields.io/badge/платформа-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg)](#)
 
 **DLP-Бункер** — лёгкая автономная студия безопасной ИИ-разработки для **небольших и простых Python-проектов, скриптов и утилит** в корпоративных и закрытых контурах (Python 3.10+ stdlib only, Zero Dependencies, MIT License). Позволяет работать с облачными и локальными языковыми моделями (через обычные веб-чаты в браузере или OpenAI-совместимые API) **без риска утечки коммерческой тайны, инфраструктуры и секретов**.
@@ -153,7 +153,7 @@ DLP-Бункер создан для очень конкретного сцен�
   2. Откройте `chrome://extensions/` и включите **Режим разработчика (Developer Mode)** — это требование Chrome Manifest V3 для запуска пользовательских скриптов.
   3. В DLP-Бункере откройте **Настройки → «Копировать Userscript»** (или **«Сохранить .user.js»**), создайте новый скрипт в панели Tampermonkey, вставьте код и сохраните (`Ctrl+S`).
   4. Откройте любой поддерживаемый веб-чат (ChatGPT, Claude, DeepSeek, Qwen, Gemini, Google AI Mode, AIAI.BY) — панель моста автоматически подключится к `127.0.0.1:8766`.
-- **Запуск полного набора автотестов (27 тестов безопасности и ядра):** `python -m unittest discover -s tests -v`
+- **Запуск полного набора автотестов (28 тестов безопасности и ядра):** `python -m unittest discover -s tests -v`
 - **Сборка чистого переносимого `.zip`-архива микроядра без плагинов:** `python build_bunker_zip.py`
 - **Обфускация релизной сборки:** `python obfuscate_release.py`
 ## 6. Доверие, безопасность и Roadmap

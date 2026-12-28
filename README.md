@@ -4,7 +4,7 @@
 [![Dependencies](https://img.shields.io/badge/dependencies-zero-brightgreen.svg)](#)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Tests](https://shields.io)](tests/)
-[![Localization](https://img.shields.io/badge/i18n-EN%20%7C%20RU-informational.svg)](README.ru.md)
+[![Localization](https://shields.io)](README.ru.md)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg)](#)
 
 **DLP-Bunker** is a lightweight standalone studio for secure AI-assisted development of **small and simple Python projects, scripts and utilities** in corporate and closed environments (Python 3.10+ stdlib only, Zero Dependencies, MIT License). It lets you work with cloud and local language models (via regular browser web chats or OpenAI-compatible APIs) **without risking leaks of trade secrets, infrastructure or credentials**.
@@ -153,7 +153,7 @@ The DLP-Bunker UI supports English and Russian. English is active by default; sw
   2. Open `chrome://extensions/` and enable **Developer Mode** (required by Chrome Manifest V3 to execute userscripts) and allow access to local/file URLs if needed.
   3. In DLP-Bunker, go to **Settings → Copy Userscript** (or **Save .user.js**), create a new script in Tampermonkey Dashboard, paste the code, and save (`Ctrl+S`).
   4. Open any supported web chat (ChatGPT, Claude, DeepSeek, Qwen, Gemini, Google AI Mode, AIAI.BY) — the bridge panel will connect automatically to `127.0.0.1:8766`.
-- **Run the full test suite (27 security and core tests):** `python -m unittest discover -s tests -v`
+- **Run the full test suite (28 security and core tests):** `python -m unittest discover -s tests -v`
 - **Build a clean portable `.zip` of the microcore (no plugins):** `python build_bunker_zip.py`
 - **Obfuscate the release build:** `python obfuscate_release.py`
 ## 6. Trust, Security & Roadmap

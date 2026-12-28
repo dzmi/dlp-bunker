@@ -100,19 +100,27 @@ def show_backup_history_dialog(app) -> None:
     dlg.transient(app.root)
     box = scrolledtext.ScrolledText(dlg, wrap=tk.WORD, font=("Consolas", 9))
     box.pack(fill=tk.BOTH, expand=True, padx=10, pady=8)
-    snaps = sorted([d for d in broot.iterdir() if d.is_dir()], reverse=True) if broot.is_dir() else []
+    snaps = sorted([d for d in broot.iterdir() if d.is_dir()], key=lambda d: d.name.removeprefix("done_"), reverse=True) if broot.is_dir() else []
     if not snaps:
         box.insert("1.0", tr("history.empty", "Резервные копии пока отсутствуют (создаются автоматически перед каждым патчем)."))
     else:
         lines = []
         for s in snaps:
             files = [f.relative_to(s).as_posix() for f in s.rglob("*") if f.is_file()]
-            lines.append(f"• {s.name} ({len(files)} файл.): {', '.join(files)}")
+            if s.name.startswith("done_"):
+                label = f"[откачен] {s.name.removeprefix('done_')}"
+            else:
+                label = s.name
+            lines.append(f"• {label} ({len(files)} файл.): {', '.join(files)}")
         box.insert("1.0", "\n".join(lines))
     box.config(state=tk.DISABLED)
     bot = ttk.Frame(dlg)
     bot.pack(fill=tk.X, padx=10, pady=(0, 8))
-    ttk.Button(bot, text=tr("history.rollback_last", "↩ Откатить последний"), command=lambda: (dlg.destroy(), app._rollback_patch())).pack(side=tk.LEFT)
+    has_active = any(not s.name.startswith("done_") for s in snaps)
+    btn_rb = ttk.Button(bot, text=tr("history.rollback_last", "↩ Откатить последний"), command=lambda: (dlg.destroy(), app._rollback_patch()))
+    if not has_active:
+        btn_rb.config(state=tk.DISABLED)
+    btn_rb.pack(side=tk.LEFT)
     ttk.Button(bot, text=tr("history.close", "Закрыть"), command=dlg.destroy).pack(side=tk.RIGHT)
 
 

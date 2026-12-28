@@ -25,6 +25,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `BunkerPatcher._backup` now rotates old snapshots (keeps the latest 30 in `.codegen_studio/bunker_backups`).
 - `plugins/ext_universal_connector/bunker_bridge.user.js` header fixed (`@namespace` and `@version` no longer glued).
 
+### Fixed
+- `BunkerPatcher`: unified `preview_payload` and `apply_payload` via `_stage_actions()`, fixed line-by-line stacking for multiple `py_upsert_method` edits in the same class, and fixed IPv4 word-boundary regex escape.
+- `BunkerDLP`: added LRU vault capacity limit (`max_vault_entries=5000`), capped custom term regex expansion length, and reduced false positives on generic `host`/`server` keys.
+- `ui_core/dlp_dialogs.py`: marked rolled-back `done_` snapshots in backup history and disabled rollback button when no active snapshots remain.
+
 ### Security
 - `core/plugin_manager.py`: plugin failures are isolated; a malicious or broken plugin cannot crash the core.
 - `.gitignore` extended with generated userscripts (`*.user.js.generated`, `bunker_bridge.generated.user.js`).

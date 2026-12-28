@@ -75,12 +75,13 @@ def get_clipboard_file_text() -> Tuple[Optional[str], Optional[str]]:
 
 
 class BunkerDLP:
-    def __init__(self, storage_dir: str = ""):
+    def __init__(self, storage_dir: str = "", max_vault_entries: int = 5000):
         self._lock = threading.RLock()
         self._forward: Dict[str, str] = {}
         self._reverse: Dict[str, str] = {}
         self._custom_terms: List[str] = []
         self._seq = 0
+        self._max_vault_entries = max(100, int(max_vault_entries))
         self._vault_file = Path(storage_dir) / ".codegen_studio" / "dlp_vault.json" if storage_dir else None
         self._load_vault()
 
@@ -106,6 +107,11 @@ class BunkerDLP:
         with self._lock:
             if not getattr(self, "_vault_file", None):
                 return
+            limit = getattr(self, "_max_vault_entries", 5000)
+            if len(self._forward) > limit:
+                keep_keys = list(self._forward.keys())[-limit:]
+                self._forward = {k: self._forward[k] for k in keep_keys}
+                self._reverse = {v: k for k, v in self._forward.items()}
             from core.dpapi_store import write_protected_json
             payload = {
                 "forward": self._forward,
@@ -125,10 +131,13 @@ class BunkerDLP:
             return text, 0
         masked_count = 0
         out = text
-
         tag_open = "<" + "DLP_"
+
         def _tok(prefix: str, val: str) -> str:
-            if val not in self._forward:
+            if val in self._forward:
+                ph = self._forward.pop(val)
+                self._forward[val] = ph
+            else:
                 self._seq += 1
                 ph = f"{tag_open}{prefix}_{self._seq}>"
                 self._forward[val] = ph
@@ -147,6 +156,8 @@ class BunkerDLP:
             return re.sub(pattern, _sub, src, flags=flags)
 
         for term in sorted(set(getattr(self, "_custom_terms", [])), key=len, reverse=True):
+            if len(term) > 120:
+                continue
             for pat in self._expand_term_patterns(term):
                 out = _rep("TERM", pat, out, flags=re.IGNORECASE)
 
@@ -162,25 +173,26 @@ class BunkerDLP:
         out = _rep("IP", r"\b(?:\d{1,3}\.){3}\d{1,3}\b", out)
         out = _rep("MAIL", r"\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b", out)
 
+        safe_vals = {"localhost", "127.0.0.1", "0.0.0.0", "none", "null", "changeme", "example.com"}
         def _kv_sub(m):
             nonlocal masked_count
             head, quote, secret = m.group(1), m.group(2), m.group(3)
-            if secret.startswith(tag_open) or secret.lower() in {"localhost", "127.0.0.1", "0.0.0.0"}:
+            if secret.startswith(tag_open) or secret in self._reverse or secret.lower() in safe_vals:
                 return m.group(0)
             masked_count += 1
             return f"{head}{quote}{_tok('SEC', secret)}{quote}"
 
-        out = re.sub(r"(?i)((?:password|passwd|pwd|secret|api_key|apikey|token|access_token|db_name|db_user|db_host|db_pass|db_password|pgpassword|mysql_pwd|database|initial_catalog|host|hostname|server|server_name|plc_host|opc_host|broker|mqtt_host|redis_host)\s*[:=]\s*)([\"'])([^\"'\r\n]{2,})\2", _kv_sub, out)
+        out = re.sub(r"(?i)((?:password|passwd|pwd|secret|api_key|apikey|token|access_token|db_name|db_user|db_host|db_pass|db_password|pgpassword|mysql_pwd|database|initial_catalog|plc_host|opc_host|mqtt_host|redis_host)\s*[:=]\s*)([\"'])([^\"'\r\n]{2,})\2", _kv_sub, out)
 
         def _env_db_sub(m):
             nonlocal masked_count
             head, val = m.group(1), m.group(2)
-            if "(" in val or val.startswith(tag_open) or val.lower() in {"localhost", "127.0.0.1", "0.0.0.0"}:
+            if "(" in val or val.startswith(tag_open) or val in self._reverse or val.lower() in safe_vals:
                 return m.group(0)
             masked_count += 1
             return f"{head}{_tok('DB', val)}"
 
-        out = re.sub(r"(?im)^(\s*(?:password|passwd|pwd|secret|api_key|apikey|token|access_token|secret_key|private_key|auth_token|bearer|DB_NAME|DB_USER|DB_HOST|DB_PASS|DB_PASSWORD|DB_PORT|PGPASSWORD|PGUSER|PGDATABASE|PGHOST|MYSQL_PWD|MYSQL_DATABASE|MSSQL_SA_PASSWORD|DATABASE_URL|HOST|HOSTNAME|SERVER|SERVER_NAME|PLC_HOST|OPC_HOST|BROKER|MQTT_HOST|REDIS_HOST)\s*[:=]\s*)([^\s\"'#\r\n,;{}]+)", _env_db_sub, out)
+        out = re.sub(r"(?im)^(\s*(?:password|passwd|pwd|secret|api_key|apikey|token|access_token|secret_key|private_key|auth_token|bearer|DB_NAME|DB_USER|DB_HOST|DB_PASS|DB_PASSWORD|DB_PORT|PGPASSWORD|PGUSER|PGDATABASE|PGHOST|MYSQL_PWD|MYSQL_DATABASE|MSSQL_SA_PASSWORD|DATABASE_URL|PLC_HOST|OPC_HOST|MQTT_HOST|REDIS_HOST)\s*[:=]\s*)([^\s\"'#\r\n,;{}]+)", _env_db_sub, out)
 
         def _ent_sub(m):
             nonlocal masked_count
@@ -280,8 +292,15 @@ class BunkerPatcher:
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(bak, dest)
                 restored += 1
-        shutil.rmtree(last, ignore_errors=True)
-        return True, f"Откат выполнен ({last.name}): восстановлено файлов — {restored}."
+        done = last.with_name("done_" + last.name)
+        try:
+            last.rename(done)
+        except Exception:
+            pass
+        snaps = sorted([d for d in broot.iterdir() if d.is_dir() and not d.name.startswith("done_")])
+        for old in snaps[:-30]:
+            shutil.rmtree(old, ignore_errors=True)
+        return True, f"Откат выполнен ({last.name}): восстановлено файлов — {restored}. Снапшот сохранён как {done.name}."
 
 
 
@@ -294,92 +313,11 @@ class BunkerPatcher:
         actions = data.get("actions") if isinstance(data, dict) else None
         if not isinstance(actions, list) or not actions:
             return False, "В JSON отсутствует непустой список 'actions'."
-        staged: Dict[Path, str] = {}
-        logs: List[str] = []
-        for idx, act in self._order_actions(actions):
-            kind = str(act.get("action") or act.get("type") or "").strip()
-            rel = str(act.get("file") or "").strip()
-            if not rel:
-                return False, f"Шаг {idx}: не указан путь 'file'."
-            fp = self._safe_path(rel)
-            cur = staged[fp] if fp in staged else (fp.read_text(encoding="utf-8") if fp.is_file() else "")
-            if kind == "create_file":
-                staged[fp] = str(act.get("content") or "")
-                logs.append(f"✅ create_file: {rel}")
-            elif kind == "replace_block":
-                old_b = str(act.get("old") or "")
-                new_b = str(act.get("new") if "new" in act else (act.get("new_text") or ""))
-                if not old_b and "start_line" in act and "end_line" in act:
-                    c_lines = cur.splitlines()
-                    s_ln = max(1, int(act.get("start_line") or 1))
-                    e_ln = min(len(c_lines), int(act.get("end_line") or s_ln))
-                    if s_ln > len(c_lines) or e_ln < s_ln:
-                        return False, f"Шаг {idx} ({rel}): некорректный диапазон строк {s_ln}..{e_ln} (всего {len(c_lines)})."
-                    c_lines[s_ln - 1 : e_ln] = new_b.splitlines()
-                    staged[fp] = "\n".join(c_lines) + ("\n" if cur.endswith("\n") else "")
-                    logs.append(f"✅ replace_block (L{s_ln}..L{e_ln}): {rel}")
-                else:
-                    if not old_b or old_b not in cur:
-                        import difflib
-                        hint = ""
-                        c_lines, t_lines = cur.splitlines(), old_b.splitlines()
-                        if c_lines and t_lines:
-                            n, best_r, best_i = len(t_lines), 0.0, 0
-                            for i in range(max(1, len(c_lines) - n + 1)):
-                                r = difflib.SequenceMatcher(None, "\n".join(t_lines), "\n".join(c_lines[i:i + n])).ratio()
-                                if r > best_r:
-                                    best_r, best_i = r, i
-                            if best_r >= 0.35:
-                                real_blk = "\n".join(c_lines[max(0, best_i - 1):min(len(c_lines), best_i + n + 2)])
-                                hint = f"\n• replace_block: блок не найден (ближайшее совпадение {int(best_r * 100)}%)\nФайл: {rel} (строки ~{best_i + 1}..{best_i + n})\n--- Искали old ---\n{old_b}\n--- Реальный код в файле ---\n{real_blk}"
-                        return False, f"Шаг {idx} ({rel}): блок 'old' не найден.{hint}"
-                    staged[fp] = cur.replace(old_b, new_b, 1)
-                    logs.append(f"✅ replace_block: {rel}")
-            elif kind == "insert_after":
-                anc = str(act.get("anchor") or "")
-                new_b = str(act.get("new") or "")
-                if not anc or anc not in cur:
-                    return False, f"Шаг {idx} ({rel}): якорь 'anchor' не найден."
-                staged[fp] = cur.replace(anc, anc + "\n" + new_b, 1)
-                logs.append(f"✅ insert_after: {rel}")
-            elif kind == "py_upsert_method":
-                import textwrap
-                code_b = textwrap.dedent(str(act.get("code") or act.get("new") or "").rstrip())
-                cls_name = str(act.get("class_name") or "").strip()
-                m_tree = ast.parse(code_b)
-                code_b = textwrap.indent(code_b, "    ") if cls_name else code_b
-                fn_node = next((n for n in m_tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))), None)
-                if not fn_node:
-                    return False, f"Шаг {idx} ({rel}): не найдено def в 'code'."
-                f_tree = ast.parse(cur)
-                lines = cur.splitlines()
-                target = None
-                for node in f_tree.body:
-                    if cls_name and isinstance(node, ast.ClassDef) and node.name == cls_name:
-                        target = next((m for m in node.body if isinstance(m, (ast.FunctionDef, ast.AsyncFunctionDef)) and m.name == fn_node.name), None)
-                        if not target:
-                            lines.insert(node.end_lineno, code_b)
-                            staged[fp] = "\n".join(lines) + "\n"
-                            logs.append(f"✅ py_upsert_method (insert): {rel}::{cls_name}.{fn_node.name}")
-                            target = "DONE"
-                        break
-                    elif not cls_name and isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == fn_node.name:
-                        target = node
-                        break
-                if target != "DONE":
-                    if target is None:
-                        lines.append("\n" + code_b)
-                        staged[fp] = "\n".join(lines) + "\n"
-                        logs.append(f"✅ py_upsert_method (append): {rel}::{fn_node.name}")
-                    else:
-                        lines[target.lineno - 1 : target.end_lineno] = code_b.splitlines()
-                        staged[fp] = "\n".join(lines) + "\n"
-                        logs.append(f"✅ py_upsert_method (replace): {rel}::{fn_node.name}")
-
+        ok, err, staged, logs = self._stage_actions(actions, check_idempotent=True)
+        if not ok:
+            return False, err
         diffs: List[str] = []
         for fp, new_txt in staged.items():
-            if fp.suffix == ".py":
-                ast.parse(new_txt, filename=str(fp))
             rel = fp.relative_to(self.root).as_posix()
             old_lines = fp.read_text(encoding="utf-8").splitlines() if fp.is_file() else []
             ud = list(difflib.unified_diff(old_lines, new_txt.splitlines(), fromfile=f"a/{rel}", tofile=f"b/{rel}", lineterm=""))
@@ -392,118 +330,26 @@ class BunkerPatcher:
 
     def apply_payload(self, raw_json: str) -> Tuple[bool, str]:
         try:
-            data = json.loads(raw_json)
+            data = json.loads(extract_clean_json(raw_json))
         except Exception as exc:
             return False, f"Ошибка JSON: {exc}"
         actions = data.get("actions") if isinstance(data, dict) else None
         if not isinstance(actions, list) or not actions:
             return False, "В JSON отсутствует непустой список 'actions'."
-        staged: Dict[Path, str] = {}
-        logs: List[str] = []
-        for idx, act in self._order_actions(actions):
-            kind = str(act.get("action") or act.get("type") or "").strip()
-            rel = str(act.get("file") or "").strip()
-            if not rel:
-                return False, f"Шаг {idx}: не указан путь 'file'."
-            try:
-                fp = self._safe_path(rel)
-            except ValueError as ve:
-                return False, str(ve)
-            cur = staged[fp] if fp in staged else (fp.read_text(encoding="utf-8") if fp.is_file() else "")
-            if kind == "create_file":
-                new_txt = str(act.get("content") or "")
-                staged[fp] = new_txt
-                logs.append(f"✅ create_file: {rel}")
-            elif kind == "replace_block":
-                old_b = str(act.get("old") or "")
-                new_b = str(act.get("new") if "new" in act else (act.get("new_text") or ""))
-                if not old_b and "start_line" in act and "end_line" in act:
-                    if new_b and new_b in cur:
-                        logs.append(f"ℹ️ Уже применено (идемпотентно): {rel}")
-                        continue
-                    c_lines = cur.splitlines()
-                    s_ln = max(1, int(act.get("start_line") or 1))
-                    e_ln = min(len(c_lines), int(act.get("end_line") or s_ln))
-                    if s_ln > len(c_lines) or e_ln < s_ln:
-                        return False, f"Шаг {idx} ({rel}): некорректный диапазон строк {s_ln}..{e_ln} (всего {len(c_lines)})."
-                    c_lines[s_ln - 1 : e_ln] = new_b.splitlines()
-                    staged[fp] = "\n".join(c_lines) + ("\n" if cur.endswith("\n") else "")
-                    logs.append(f"✅ replace_block (L{s_ln}..L{e_ln}): {rel}")
-                else:
-                    if new_b and new_b in cur and old_b not in cur:
-                        logs.append(f"ℹ️ Уже применено (идемпотентно): {rel}")
-                        continue
-                    if not old_b or old_b not in cur:
-                        import difflib
-                        hint = ""
-                        c_lines, t_lines = cur.splitlines(), old_b.splitlines()
-                        if c_lines and t_lines:
-                            n, best_r, best_i = len(t_lines), 0.0, 0
-                            for i in range(max(1, len(c_lines) - n + 1)):
-                                r = difflib.SequenceMatcher(None, "\n".join(t_lines), "\n".join(c_lines[i:i + n])).ratio()
-                                if r > best_r:
-                                    best_r, best_i = r, i
-                            if best_r >= 0.35:
-                                real_blk = "\n".join(c_lines[max(0, best_i - 1):min(len(c_lines), best_i + n + 2)])
-                                hint = f"\n• replace_block: блок не найден (ближайшее совпадение {int(best_r * 100)}%)\nФайл: {rel} (строки ~{best_i + 1}..{best_i + n})\n--- Искали old ---\n{old_b}\n--- Реальный код в файле ---\n{real_blk}"
-                        return False, f"Шаг {idx} ({rel}): блок 'old' не найден.{hint}"
-                    staged[fp] = cur.replace(old_b, new_b, 1)
-                    logs.append(f"✅ replace_block: {rel}")
-            elif kind == "insert_after":
-                anc = str(act.get("anchor") or "")
-                new_b = str(act.get("new") or "")
-                if new_b and new_b in cur:
-                    logs.append(f"ℹ️ Уже вставлено (идемпотентно): {rel}")
-                    continue
-                if not anc or anc not in cur:
-                    return False, f"Шаг {idx} ({rel}): якорь 'anchor' не найден."
-                staged[fp] = cur.replace(anc, anc + "\n" + new_b, 1)
-                logs.append(f"✅ insert_after: {rel}")
-            elif kind == "py_upsert_method":
-                import textwrap
-                code_b = textwrap.dedent(str(act.get("code") or act.get("new") or "").rstrip())
-                cls_name = str(act.get("class_name") or "").strip()
-                m_tree = ast.parse(code_b)
-                code_b = textwrap.indent(code_b, "    ") if cls_name else code_b
-                fn_node = next((n for n in m_tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))), None)
-                if not fn_node:
-                    return False, f"Шаг {idx} ({rel}): не найдено def в 'code'."
-                f_tree = ast.parse(cur)
-                lines = cur.splitlines()
-                target = None
-                for node in f_tree.body:
-                    if cls_name and isinstance(node, ast.ClassDef) and node.name == cls_name:
-                        target = next((m for m in node.body if isinstance(m, (ast.FunctionDef, ast.AsyncFunctionDef)) and m.name == fn_node.name), None)
-                        if not target:
-                            lines.insert(node.end_lineno, code_b)
-                            staged[fp] = "\n".join(lines) + "\n"
-                            logs.append(f"✅ py_upsert_method (insert): {rel}::{cls_name}.{fn_node.name}")
-                            target = "DONE"
-                        break
-                    elif not cls_name and isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == fn_node.name:
-                        target = node
-                        break
-                if target != "DONE":
-                    if target is None:
-                        lines.append("\n" + code_b)
-                        staged[fp] = "\n".join(lines) + "\n"
-                        logs.append(f"✅ py_upsert_method (append): {rel}::{fn_node.name}")
-                    else:
-                        lines[target.lineno - 1 : target.end_lineno] = code_b.splitlines()
-                        staged[fp] = "\n".join(lines) + "\n"
-                        logs.append(f"✅ py_upsert_method (replace): {rel}::{fn_node.name}")
-            else:
-                return False, f"Шаг {idx}: неподдерживаемое действие '{kind}'."
-        for fp, content in staged.items():
-            if fp.suffix == ".py":
-                try:
-                    ast.parse(content, filename=str(fp))
-                except SyntaxError as se:
-                    return False, f"Синтаксическая ошибка Python в {fp.name}:{se.lineno}: {se.msg}"
-        for fp, content in staged.items():
-            self._backup(fp)
-            fp.parent.mkdir(parents=True, exist_ok=True)
-            fp.write_text(content, encoding="utf-8")
+        ok, err, staged, logs = self._stage_actions(actions, check_idempotent=True)
+        if not ok:
+            return False, err
+        originals: Dict[Path, Optional[str]] = {}
+        try:
+            for fp, content in staged.items():
+                self._backup(fp)
+                originals[fp] = fp.read_text(encoding="utf-8") if fp.is_file() else None
+            for fp, content in staged.items():
+                fp.parent.mkdir(parents=True, exist_ok=True)
+                fp.write_text(content, encoding="utf-8")
+        except Exception as exc:
+            self._restore_written(originals)
+            return False, f"Ошибка записи, откат выполнен: {exc}"
         return True, "\n".join(logs) or "Изменений не обнаружено."
 
     def build_ast_map(self, max_files: int = 250, task_hint: str = "", max_chars: int = 0) -> str:
@@ -706,6 +552,118 @@ class BunkerPatcher:
                 other_ops.append((idx, act))
         line_ops.sort(key=lambda pair: int(pair[1].get("start_line") or 0), reverse=True)
         return line_ops + other_ops
+    def _restore_written(self, originals: Dict[Path, Optional[str]]) -> None:
+        for fp, old in originals.items():
+            try:
+                if old is None:
+                    fp.unlink(missing_ok=True)
+                else:
+                    fp.write_text(old, encoding="utf-8")
+            except Exception:
+                pass
+    def _stage_actions(self, actions: List[Dict[str, Any]], check_idempotent: bool = True) -> Tuple[bool, str, Dict[Path, str], List[str]]:
+        import difflib, textwrap
+        staged: Dict[Path, str] = {}
+        logs: List[str] = []
+        for idx, act in self._order_actions(actions):
+            kind = str(act.get("action") or act.get("type") or "").strip()
+            rel = str(act.get("file") or "").strip()
+            if not rel:
+                return False, f"Шаг {idx}: не указан путь 'file'.", {}, []
+            try:
+                fp = self._safe_path(rel)
+            except ValueError as ve:
+                return False, str(ve), {}, []
+            cur = staged[fp] if fp in staged else (fp.read_text(encoding="utf-8") if fp.is_file() else "")
+            if kind == "create_file":
+                staged[fp] = str(act.get("content") or "")
+                logs.append(f"✅ create_file: {rel}")
+            elif kind == "replace_block":
+                old_b = str(act.get("old") or "")
+                new_b = str(act.get("new") if "new" in act else (act.get("new_text") or ""))
+                if not old_b and "start_line" in act and "end_line" in act:
+                    if check_idempotent and new_b and new_b in cur:
+                        logs.append(f"ℹ️ Уже применено (идемпотентно): {rel}")
+                        continue
+                    c_lines = cur.splitlines()
+                    s_ln = max(1, int(act.get("start_line") or 1))
+                    e_ln = min(len(c_lines), int(act.get("end_line") or s_ln))
+                    if s_ln > len(c_lines) or e_ln < s_ln:
+                        return False, f"Шаг {idx} ({rel}): некорректный диапазон строк {s_ln}..{e_ln} (всего {len(c_lines)}).", {}, []
+                    c_lines[s_ln - 1 : e_ln] = new_b.splitlines()
+                    staged[fp] = "\n".join(c_lines) + ("\n" if cur.endswith("\n") else "")
+                    logs.append(f"✅ replace_block (L{s_ln}..L{e_ln}): {rel}")
+                else:
+                    if check_idempotent and new_b and new_b in cur and old_b not in cur:
+                        logs.append(f"ℹ️ Уже применено (идемпотентно): {rel}")
+                        continue
+                    if not old_b or old_b not in cur:
+                        hint = ""
+                        c_lines, t_lines = cur.splitlines(), old_b.splitlines()
+                        if c_lines and t_lines:
+                            n, best_r, best_i = len(t_lines), 0.0, 0
+                            for i in range(max(1, len(c_lines) - n + 1)):
+                                r = difflib.SequenceMatcher(None, "\n".join(t_lines), "\n".join(c_lines[i:i + n])).ratio()
+                                if r > best_r:
+                                    best_r, best_i = r, i
+                            if best_r >= 0.35:
+                                real_blk = "\n".join(c_lines[max(0, best_i - 1):min(len(c_lines), best_i + n + 2)])
+                                hint = f"\n• replace_block: блок не найден (ближайшее совпадение {int(best_r * 100)}%)\nФайл: {rel} (строки ~{best_i + 1}..{best_i + n})\n--- Искали old ---\n{old_b}\n--- Реальный код в файле ---\n{real_blk}"
+                        return False, f"Шаг {idx} ({rel}): блок 'old' не найден.{hint}", {}, []
+                    staged[fp] = cur.replace(old_b, new_b, 1)
+                    logs.append(f"✅ replace_block: {rel}")
+            elif kind == "insert_after":
+                anc = str(act.get("anchor") or "")
+                new_b = str(act.get("new") or "")
+                if check_idempotent and new_b and new_b in cur:
+                    logs.append(f"ℹ️ Уже вставлено (идемпотентно): {rel}")
+                    continue
+                if not anc or anc not in cur:
+                    return False, f"Шаг {idx} ({rel}): якорь 'anchor' не найден.", {}, []
+                staged[fp] = cur.replace(anc, anc + "\n" + new_b, 1)
+                logs.append(f"✅ insert_after: {rel}")
+            elif kind == "py_upsert_method":
+                code_b = textwrap.dedent(str(act.get("code") or act.get("new") or "").rstrip())
+                cls_name = str(act.get("class_name") or "").strip()
+                m_tree = ast.parse(code_b)
+                code_b = textwrap.indent(code_b, "    ") if cls_name else code_b
+                fn_node = next((n for n in m_tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))), None)
+                if not fn_node:
+                    return False, f"Шаг {idx} ({rel}): не найдено def в 'code'.", {}, []
+                f_tree = ast.parse(cur)
+                lines = cur.splitlines()
+                target = None
+                for node in f_tree.body:
+                    if cls_name and isinstance(node, ast.ClassDef) and node.name == cls_name:
+                        target = next((m for m in node.body if isinstance(m, (ast.FunctionDef, ast.AsyncFunctionDef)) and m.name == fn_node.name), None)
+                        if not target:
+                            ins_at = node.end_lineno
+                            lines[ins_at:ins_at] = [""] + code_b.splitlines()
+                            staged[fp] = "\n".join(lines) + "\n"
+                            logs.append(f"✅ py_upsert_method (insert): {rel}::{cls_name}.{fn_node.name}")
+                            target = "DONE"
+                        break
+                    elif not cls_name and isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == fn_node.name:
+                        target = node
+                        break
+                if target != "DONE":
+                    if target is None:
+                        lines.extend([""] + code_b.splitlines())
+                        staged[fp] = "\n".join(lines) + "\n"
+                        logs.append(f"✅ py_upsert_method (append): {rel}::{fn_node.name}")
+                    else:
+                        lines[target.lineno - 1 : target.end_lineno] = code_b.splitlines()
+                        staged[fp] = "\n".join(lines) + "\n"
+                        logs.append(f"✅ py_upsert_method (replace): {rel}::{fn_node.name}")
+            else:
+                return False, f"Шаг {idx}: неподдерживаемое действие '{kind}'.", {}, []
+        for fp, content in staged.items():
+            if fp.suffix == ".py":
+                try:
+                    ast.parse(content, filename=str(fp))
+                except SyntaxError as se:
+                    return False, f"Синтаксическая ошибка Python в {fp.name}:{se.lineno}: {se.msg}", {}, []
+        return True, "", staged, logs
 
 def load_project_rules(project_root, max_chars: int = 8000) -> str:
     root = Path(project_root)

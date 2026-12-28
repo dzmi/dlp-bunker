@@ -41,7 +41,7 @@ class TestCoreAndBuilder(unittest.TestCase):
         bus.on("demo", lambda x: seen.append(x) or x * 2)
         res = bus.emit("demo", 21)
         self.assertEqual(seen, [21])
-        self.assertEqual(res[1], 42)
+        self.assertEqual(res, [42])
 
         with tempfile.TemporaryDirectory() as td:
             pdir = Path(td)
@@ -151,6 +151,47 @@ class TestCoreAndBuilder(unittest.TestCase):
             sanitized, _ = dlp.sanitize(sample)
             self.assertIn("as s:\\n", sanitized)
             self.assertIn("<DLP_PATH_", sanitized)
+
+    def test_06_multi_upsert_stacking_and_dlp_vault_lru(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            src = (
+                "class Service:\n"
+                "    def ping(self):\n"
+                "        return 'pong'\n"
+            )
+            (root / "svc.py").write_text(src, encoding="utf-8")
+            patcher = BunkerPatcher(td)
+            payload = json.dumps({
+                "actions": [
+                    {
+                        "action": "py_upsert_method",
+                        "file": "svc.py",
+                        "class_name": "Service",
+                        "code": "def alpha(self):\n    return 1"
+                    },
+                    {
+                        "action": "py_upsert_method",
+                        "file": "svc.py",
+                        "class_name": "Service",
+                        "code": "def beta(self):\n    return 2"
+                    }
+                ]
+            })
+            ok_p, _ = patcher.preview_payload(payload)
+            self.assertTrue(ok_p)
+            ok_a, _ = patcher.apply_payload(payload)
+            self.assertTrue(ok_a)
+            res = (root / "svc.py").read_text(encoding="utf-8")
+            self.assertIn("def alpha(self):", res)
+            self.assertIn("def beta(self):", res)
+
+            dlp = BunkerDLP(td, max_vault_entries=100)
+            sample = 'host: "https://example.com"\n' + "\n".join(f"ip_{i} = 10.0.{i // 250}.{i % 250 + 1}" for i in range(120))
+            masked, cnt = dlp.sanitize(sample)
+            self.assertIn("https://example.com", masked)
+            self.assertEqual(cnt, 120)
+            self.assertLessEqual(len(dlp._forward), 100)
 
 
 if __name__ == "__main__":
