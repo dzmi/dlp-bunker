@@ -1,0 +1,6 @@
+{
+  "name": "ext_universal_connector",
+  "title": "Универсальный центр подключений: IDE, MCP, Браузер, Webhook (stdlib)",
+  "version": "1.0.0",
+  "enabled": true
+}

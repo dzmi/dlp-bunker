@@ -1,0 +1,6 @@
+{
+  "name": "ext_telemetry",
+  "title": "Телеметрия, экономия токенов и журнал DLP (stdlib)",
+  "version": "1.0.0",
+  "enabled": true
+}

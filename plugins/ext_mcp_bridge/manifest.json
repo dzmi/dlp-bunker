@@ -1,0 +1,8 @@
+{
+  "name": "ext_mcp_bridge",
+  "title": "Локальный HTTP / MCP-мост для внешних IDE (сетевой)",
+  "version": "1.0.0",
+  "enabled": true,
+  "description": "Открывает локальный порт 127.0.0.1:8766 для браузера (Google/Tampermonkey) и внешних IDE (Cursor, Windsurf, Cline). Не конфликтует с портом 8765; может вызывать запрос фаервола Kaspersky.",
+  "requires_confirm": true
+}

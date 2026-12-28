@@ -1,0 +1,6 @@
+{
+  "name": "ext_api_router",
+  "title": "Локальный и облачный LLM API (stdlib)",
+  "version": "1.0.0",
+  "enabled": true
+}

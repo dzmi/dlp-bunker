@@ -1,0 +1,6 @@
+{
+  "name": "ext_git_lite",
+  "title": "Лёгкий Git-контроль на чистом Python (stdlib)",
+  "version": "1.0.0",
+  "enabled": true
+}

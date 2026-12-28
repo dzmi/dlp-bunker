@@ -1,0 +1,6 @@
+{
+  "name": "ext_doc_gen",
+  "title": "Автогенератор справочника модулей и API (stdlib)",
+  "version": "1.0.0",
+  "enabled": true
+}

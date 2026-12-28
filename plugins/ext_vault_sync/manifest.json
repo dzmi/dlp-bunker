@@ -1,0 +1,6 @@
+{
+  "name": "ext_vault_sync",
+  "title": "Шифрованный экспорт и перенос DLP-сейфа (stdlib)",
+  "version": "1.0.0",
+  "enabled": true
+}

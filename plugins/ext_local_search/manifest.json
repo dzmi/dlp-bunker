@@ -1,0 +1,6 @@
+{
+  "name": "ext_local_search",
+  "title": "Локальный поиск по коду с DLP (stdlib)",
+  "version": "1.0.0",
+  "enabled": true
+}

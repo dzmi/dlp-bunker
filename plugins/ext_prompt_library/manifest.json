@@ -1,0 +1,6 @@
+{
+  "name": "ext_prompt_library",
+  "title": "Библиотека шаблонов промптов с DLP (stdlib)",
+  "version": "1.0.0",
+  "enabled": true
+}

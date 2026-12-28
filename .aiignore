@@ -1,0 +1,20 @@
+# Файлы и каталоги, закрытые от передачи в LLM
+.env
+.env.*
+secrets.*
+credentials.*
+*.pem
+*.key
+*.crt
+*.p12
+*.db
+*.sqlite
+*.sqlite3
+*.cgsd
+*.cgsv
+*_dump_*.json
+.codegen_studio/
+.ai_index/
+dumps/
+logs/
+xonix_8bit/

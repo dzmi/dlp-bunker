@@ -1,0 +1,6 @@
+{
+  "name": "ext_api_swarm",
+  "title": "Многопоточный API-оркестратор ролей (stdlib)",
+  "version": "1.0.0",
+  "enabled": true
+}

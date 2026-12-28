@@ -1,0 +1,31 @@
+# Codegen Studio (автоинициализация окружения)
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+logs/
+dumps/
+*.codegen.bak
+.ai_index/
+.codegen_studio/
+.env
+.env.*
+*.cgsd
+*.cgsv
+*_dump_*.json
+*_bundle.json
+*_clean_bundle.json
+debug_log.txt
+dist/
+build/
+*.zip
+*.bak
+.idea/
+.vscode/
+.spyproject/
+.DS_Store
+Thumbs.db
+
+# Сгенерированные userscript-мосты (содержат реальный токен)
+*.user.js.generated
+bunker_bridge.generated.user.js

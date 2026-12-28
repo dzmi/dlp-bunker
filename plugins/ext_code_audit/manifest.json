@@ -1,0 +1,6 @@
+{
+  "name": "ext_code_audit",
+  "title": "AST-аудит кода и контроль изоляции ядра (stdlib)",
+  "version": "1.0.0",
+  "enabled": true
+}

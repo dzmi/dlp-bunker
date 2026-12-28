@@ -1,0 +1,6 @@
+{
+  "name": "ext_scaffold",
+  "title": "Генератор каркасов проектов и модулей (stdlib)",
+  "version": "1.0.0",
+  "enabled": true
+}

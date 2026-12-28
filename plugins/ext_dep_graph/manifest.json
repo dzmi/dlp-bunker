@@ -1,0 +1,6 @@
+{
+  "name": "ext_dep_graph",
+  "title": "Визуальный граф зависимостей и контроль циклов (stdlib)",
+  "version": "1.0.0",
+  "enabled": true
+}
