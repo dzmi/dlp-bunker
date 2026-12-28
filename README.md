@@ -51,8 +51,7 @@ Open `examples/demo_nda_service.py` in DLP-Bunker to see real-time highlighting 
 
 * **Zero external dependencies (`Python stdlib` only):** the core is written exclusively on the Python standard library (`tkinter`, `ast`, `http.server`, `ctypes`, `difflib`). No `pip`, `npm` or PyPI access required — eliminates supply-chain attacks and ships as a single `.zip` archive.
 * **Cryptographic protection of the local vault (`Windows DPAPI`):** the substitution dictionary (`dlp_vault.json`), master password and bridge token are encrypted by the OS — no secrets stored in plaintext.
-* **Works with any web chat without API keys (`ext_mcp_bridge`):** a local loopback bridge (`127.0.0.1:8766`) and a Userscript connect browser chats (Google AI Mode, DeepSeek, Qwen, ChatGPT, Claude, AIAI.BY) directly to the project with batched context chunking.
-* **Visual leak control in the editor:** the built-in editor highlights critical data and infrastructure parameters in real time right in the code.
+* **Works with any web chat without API keys (`ext_mcp_bridge`):** a local loopback bridge (`127.0.0.1:8766`) connects browser chats (Google AI Mode, DeepSeek, Qwen, ChatGPT, Claude, AIAI.BY) directly to the project with batched context chunking. **Requires configuring the [Tampermonkey](https://tampermonkey.net) browser extension** in Chrome/Chromium (install Tampermonkey, enable Developer Mode for userscripts if required by Chrome, and install the generated `bunker_bridge.user.js` via **Settings → Copy Userscript / Save .user.js**).
 * **Microcore + Plugins (`EventBus`):** the multi-agent Consilium with a shared Blackboard, dependency graph, static AST audit, Git-Lite without `git.exe` and release obfuscator are isolated as plugins. If the `plugins/` folder is removed, the core keeps working normally.
 
 ---
@@ -146,10 +145,14 @@ The DLP-Bunker UI supports English and Russian. English is active by default; sw
 ## 5. Quick Start
 
 - **Run the studio (Python 3.10+ with tkinter only):** `python main.py`
+- **Configure Browser Bridge (Chrome / Chromium):**
+  1. Install the [Tampermonkey](https://tampermonkey.net) extension in Chrome.
+  2. Open `chrome://extensions/` and enable **Developer Mode** (required by Chrome Manifest V3 to execute userscripts) and allow access to local/file URLs if needed.
+  3. In DLP-Bunker, go to **Settings → Copy Userscript** (or **Save .user.js**), create a new script in Tampermonkey Dashboard, paste the code, and save (`Ctrl+S`).
+  4. Open any supported web chat (ChatGPT, Claude, DeepSeek, Qwen, Gemini, Google AI Mode, AIAI.BY) — the bridge panel will connect automatically to `127.0.0.1:8766`.
 - **Run the full test suite (27 security and core tests):** `python -m unittest discover -s tests -v`
 - **Build a clean portable `.zip` of the microcore (no plugins):** `python build_bunker_zip.py`
 - **Obfuscate the release build:** `python obfuscate_release.py`
-
 ## 6. Trust, Security & Roadmap
 
 ### Why You Can Trust It

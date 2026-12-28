@@ -14,12 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `BUNKER_LANG=ru|en` environment variable overrides the saved setting.
 - `locales/en.json` and `locales/ru.json` dictionaries.
 - GitHub-ready files: `SECURITY.md`, `CONTRIBUTING.md`, `.github/workflows/tests.yml`, `.github/ISSUE_TEMPLATE/bug_report.md`, `.github/PULL_REQUEST_TEMPLATE.md`, `CHANGELOG.md`.
-- `README.md` (EN) and `README.ru.md` (RU) with badges and "Ideal Use Case" section.
+- `README.md` (EN) and `README.ru.md` (RU) with badges, "Ideal Use Case" section, and step-by-step Tampermonkey setup guide for Chrome/Chromium.
 - `docs/explanation/02_ARCHITECTURE.md` (EN) and `02_ARCHITECTURE.ru.md` (RU).
+- Chrome/Chromium Tampermonkey setup hint in the MCP Bridge tab (`ext_mcp_bridge`) and localization dictionaries (`locales/en.json`, `locales/ru.json`).
 
 ### Changed
 - **Default interface language is now English** (`en`). Russian is available via settings or `BUNKER_LANG=ru`.
-- `PluginRegistry.discover_and_load` now wraps `exec_module` / `setup` in try/except; a failing plugin no longer breaks startup. Errors are collected in `registry.errors`.
 - `EventBus.emit` now logs handler exceptions via `logging` instead of silently swallowing them.
 - JSON cleanup in `do_POST` now reuses `core.bunker_core.extract_clean_json` (removed inline duplicate).
 - `BunkerPatcher._backup` now rotates old snapshots (keeps the latest 30 in `.codegen_studio/bunker_backups`).
